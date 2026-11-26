@@ -1,0 +1,1 @@
+- 2026-11-26 19:23 Step 1 done: Set up Vite + TypeScript project with Bun, Vitest, and src/core vs src/ui split. Added smoke test (passes under both bun test and vitest), typecheck and production build verified, README written, committed.
