@@ -133,3 +133,75 @@ export function reduce(state: GameState, action: GameAction): GameState {
 export function isDefeated(state: GameState): boolean {
   return state.phase === 'defeat' || state.raft.hull <= 0;
 }
+
+// -------------------------------------------------------------------------------
+// Idle salvage loop
+// -------------------------------------------------------------------------------
+
+export interface IdleRates {
+  salvage: number;
+  food: number;
+  parts: number;
+}
+
+/** Base per-second generation rates (before upgrade multipliers). */
+export const BASE_RATES: IdleRates = { salvage: 1, food: 0.5, parts: 0.25 };
+
+/** Offline progress is capped at this many seconds of catch-up. */
+export const OFFLINE_CAP_SECONDS = 8 * 3600;
+
+export type IdleMultipliers = Partial<IdleRates>;
+
+/** Compute effective per-second rates from base rates and multipliers. */
+export function computeRates(multipliers: IdleMultipliers = {}): IdleRates {
+  return {
+    salvage: BASE_RATES.salvage * Math.max(0, multipliers.salvage ?? 1),
+    food: BASE_RATES.food * Math.max(0, multipliers.food ?? 1),
+    parts: BASE_RATES.parts * Math.max(0, multipliers.parts ?? 1),
+  };
+}
+
+/** Apply `seconds` of idle generation. Returns a new state (never mutates). */
+export function idleTick(
+  state: GameState,
+  seconds: number,
+  multipliers: IdleMultipliers = {},
+): GameState {
+  if (seconds <= 0 || state.phase === 'defeat') return state;
+  const rates = computeRates(multipliers);
+  return reduce(state, {
+    type: 'addResources',
+    resources: {
+      salvage: rates.salvage * seconds,
+      food: rates.food * seconds,
+      parts: rates.parts * seconds,
+    },
+  });
+}
+
+export interface OfflineResult {
+  state: GameState;
+  secondsApplied: number;
+  resourcesGained: IdleRates;
+}
+
+/**
+ * Compute offline progress for `elapsedSeconds`, capped at OFFLINE_CAP_SECONDS.
+ * Returns the new state plus the applied seconds and resources gained.
+ */
+export function offlineProgress(
+  state: GameState,
+  elapsedSeconds: number,
+  multipliers: IdleMultipliers = {},
+  capSeconds: number = OFFLINE_CAP_SECONDS,
+): OfflineResult {
+  const secondsApplied = Math.max(0, Math.min(elapsedSeconds, capSeconds));
+  const rates = computeRates(multipliers);
+  const resourcesGained: IdleRates = {
+    salvage: rates.salvage * secondsApplied,
+    food: rates.food * secondsApplied,
+    parts: rates.parts * secondsApplied,
+  };
+  const newState = idleTick(state, secondsApplied, multipliers);
+  return { state: newState, secondsApplied, resourcesGained };
+}
