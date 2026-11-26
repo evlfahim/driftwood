@@ -16,3 +16,5 @@
 - 2026-11-26 19:49 Step 14 done: renderWaveBanner now passes state.difficulty to totalEnemies so banner counts match the active tier; no other UI callers of totalEnemies/waveComposition exist. Typecheck clean, 90/90 tests pass.
 - 2026-11-26 19:50 Step 15 done: Suppressed offline-progress toast in src/ui/main.ts when the loaded state is in 'defeat' phase (checked before applying) or when secondsApplied is 0 (checked after applying). Typecheck clean, 90/90 tests pass.
 - 2026-11-26 19:50 Step 16 done: src/ui/main.ts now imports SAVE_KEY from core/save.ts and uses it for the savedAt read instead of the hardcoded 'driftwood.save.v1'. Typecheck clean, 90/90 tests pass.
+- 2026-11-26 19:51 Step 17 done: Replaced btoa/atob in src/core/save.ts with pure-JS base64 encode/decode (UTF-8 safe, no globals). All 90 tests pass, typecheck clean.
+- 2026-11-26 19:51 Reviewer: 8/10. A well-scoped, fully-checked-off plan with a clean core/UI split, tests, CI, Docker, and plugin-friendly design that clearly differentiates from generic idle games; docked slightly for unverifiable claims and no visible evidence of actual runtime/visual polish.
