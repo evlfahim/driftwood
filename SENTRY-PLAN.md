@@ -31,7 +31,7 @@ Core engine (raft state, wave simulation, upgrades, save schema) lives in src/co
 - [x] 1. Set up Vite + TypeScript project with Bun, Vitest, and a src/core vs src/ui split; add a smoke test and run bun test
 - [x] 2. Implement core game state model (raft, resources, hull, morale, wave counter) with pure reducer functions and unit tests
 - [x] 3. Implement idle salvage loop: per-second resource generation, upgrade multipliers, and offline progress with a cap; test with fake timers
-- [ ] 4. Implement wave system: escalating enemy composition, boss every 10th wave, hull/morale damage, and win/loss resolution; test wave outcomes
+- [x] 4. Implement wave system: escalating enemy composition, boss every 10th wave, hull/morale damage, and win/loss resolution; test wave outcomes
 - [ ] 5. Implement auto-defense and active skills (repair, rally, flare) with cooldowns; test skill effects and cooldown gating
 - [ ] 6. Implement upgrade tree and crafting recipes; test unlock conditions and resource costs
 - [ ] 7. Implement save/load: localStorage adapter, backup-code export/import, schema validation rejecting corrupt saves; test round-trip and rejection
