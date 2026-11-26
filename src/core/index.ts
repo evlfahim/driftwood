@@ -39,6 +39,7 @@ export interface GameState {
   totalSalvage: number;
   cooldowns: Record<SkillId, number>;
   flareSeconds: number;
+  upgrades: Record<UpgradeId, number>;
 }
 
 export const MAX_MORALE = 100;
@@ -54,6 +55,7 @@ export function createInitialState(): GameState {
     totalSalvage: 0,
     cooldowns: { repair: 0, rally: 0, flare: 0 },
     flareSeconds: 0,
+    upgrades: { hull: 0, sails: 0, lanterns: 0, weapons: 0, salvageYield: 0 },
   };
 }
 
@@ -302,7 +304,8 @@ export function autoDefenseReduction(state: GameState): number {
 /** Total hull-damage reduction including an active flare. */
 export function totalHullReduction(state: GameState): number {
   const flare = state.flareSeconds > 0 ? FLARE_REDUCTION : 0;
-  return Math.min(0.8, autoDefenseReduction(state) + flare);
+  const weapons = weaponsBonus(state);
+  return Math.min(0.8, autoDefenseReduction(state) + weapons + flare);
 }
 
 /** Decrement cooldowns and flare timer by `seconds`. */
@@ -340,6 +343,136 @@ export function applySkill(state: GameState, id: SkillId): GameState {
     next = reduce(next, { type: 'setMorale', morale: next.raft.morale + RALLY_AMOUNT });
   } else if (id === 'flare') {
     next = { ...next, flareSeconds: FLARE_DURATION };
+  }
+  return next;
+}
+
+// -------------------------------------------------------------------------------
+// Upgrade tree
+// -------------------------------------------------------------------------------
+
+export type UpgradeId = 'hull' | 'sails' | 'lanterns' | 'weapons' | 'salvageYield';
+
+export interface UpgradeDef {
+  id: UpgradeId;
+  name: string;
+  description: string;
+  maxLevel: number;
+  baseCost: Partial<Resources>;
+  costGrowth: number; // multiplier per level
+  unlockWave: number; // requires bestWave >= this
+}
+
+export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
+  hull: { id: 'hull', name: 'Hull Plating', description: '+25 max hull per level', maxLevel: 10, baseCost: { salvage: 20 }, costGrowth: 1.6, unlockWave: 1 },
+  sails: { id: 'sails', name: 'Sails', description: '+15% salvage rate per level', maxLevel: 10, baseCost: { salvage: 30 }, costGrowth: 1.6, unlockWave: 2 },
+  lanterns: { id: 'lanterns', name: 'Lanterns', description: '+10% food rate per level', maxLevel: 10, baseCost: { salvage: 25, parts: 5 }, costGrowth: 1.5, unlockWave: 3 },
+  weapons: { id: 'weapons', name: 'Weapons', description: '+5% auto-defense per level', maxLevel: 10, baseCost: { parts: 10 }, costGrowth: 1.7, unlockWave: 4 },
+  salvageYield: { id: 'salvageYield', name: 'Salvage Yield', description: '+20% salvage rate per level', maxLevel: 10, baseCost: { salvage: 40 }, costGrowth: 1.5, unlockWave: 5 },
+};
+
+export function upgradeLevel(state: GameState, id: UpgradeId): number {
+  return state.upgrades?.[id] ?? 0;
+}
+
+export function upgradeCost(state: GameState, id: UpgradeId): Partial<Resources> {
+  const def = UPGRADES[id];
+  const level = upgradeLevel(state, id);
+  if (!def || level >= def.maxLevel) return {};
+  const mult = Math.pow(def.costGrowth, level);
+  const cost: Partial<Resources> = {};
+  for (const k of Object.keys(def.baseCost) as (keyof Resources)[]) {
+    cost[k] = Math.ceil((def.baseCost[k] ?? 0) * mult);
+  }
+  return cost;
+}
+
+export function isUpgradeUnlocked(state: GameState, id: UpgradeId): boolean {
+  const def = UPGRADES[id];
+  if (!def) return false;
+  return state.bestWave >= def.unlockWave;
+}
+
+export function isUpgradeMaxed(state: GameState, id: UpgradeId): boolean {
+  const def = UPGRADES[id];
+  return !def || upgradeLevel(state, id) >= def.maxLevel;
+}
+
+export function canUpgrade(state: GameState, id: UpgradeId): boolean {
+  if (!isUpgradeUnlocked(state, id) || isUpgradeMaxed(state, id)) return false;
+  return canAfford(state, upgradeCost(state, id));
+}
+
+/** Apply an upgrade: deduct cost, increment level, apply hull bonus. No-op if invalid. */
+export function applyUpgrade(state: GameState, id: UpgradeId): GameState {
+  if (!canUpgrade(state, id)) return state;
+  const cost = upgradeCost(state, id);
+  let next = reduce(state, { type: 'spendResources', resources: cost });
+  const level = upgradeLevel(next, id) + 1;
+  next = { ...next, upgrades: { ...next.upgrades, [id]: level } };
+  if (id === 'hull') {
+    next = reduce(next, { type: 'setMaxHull', maxHull: next.raft.maxHull + 25 });
+  }
+  return next;
+}
+
+/** Idle multipliers from upgrades (salvage/food/parts). */
+export function upgradeMultipliers(state: GameState): IdleMultipliers {
+  const salvage = 1 + 0.15 * upgradeLevel(state, 'sails') + 0.20 * upgradeLevel(state, 'salvageYield');
+  const food = 1 + 0.10 * upgradeLevel(state, 'lanterns');
+  return { salvage, food, parts: 1 };
+}
+
+/** Weapons bonus added to auto-defense reduction. */
+export function weaponsBonus(state: GameState): number {
+  return 0.05 * upgradeLevel(state, 'weapons');
+}
+
+// -------------------------------------------------------------------------------
+// Crafting recipes
+// -------------------------------------------------------------------------------
+
+export type CraftId = 'planks' | 'rope' | 'lanternOil' | 'rations';
+
+export interface CraftDef {
+  id: CraftId;
+  name: string;
+  description: string;
+  cost: Partial<Resources>;
+  unlockWave: number;
+}
+
+export const CRAFT_RECIPES: Record<CraftId, CraftDef> = {
+  planks: { id: 'planks', name: 'Planks', description: 'Restore 20 hull', cost: { salvage: 3 }, unlockWave: 1 },
+  rope: { id: 'rope', name: 'Rope', description: '+10 max hull', cost: { salvage: 2, parts: 1 }, unlockWave: 2 },
+  lanternOil: { id: 'lanternOil', name: 'Lantern Oil', description: '+15 morale', cost: { salvage: 2, food: 1 }, unlockWave: 3 },
+  rations: { id: 'rations', name: 'Rations', description: '+30 stamina', cost: { food: 3 }, unlockWave: 1 },
+};
+
+export function isCraftUnlocked(state: GameState, id: CraftId): boolean {
+  const def = CRAFT_RECIPES[id];
+  return !!def && state.bestWave >= def.unlockWave;
+}
+
+export function canCraft(state: GameState, id: CraftId): boolean {
+  const def = CRAFT_RECIPES[id];
+  if (!def || !isCraftUnlocked(state, id)) return false;
+  return canAfford(state, def.cost);
+}
+
+/** Craft an item: deduct cost and apply effect. No-op if invalid. */
+export function craft(state: GameState, id: CraftId): GameState {
+  if (!canCraft(state, id)) return state;
+  const def = CRAFT_RECIPES[id];
+  let next = reduce(state, { type: 'spendResources', resources: def.cost });
+  if (id === 'planks') {
+    next = reduce(next, { type: 'heal', hull: 20 });
+  } else if (id === 'rope') {
+    next = reduce(next, { type: 'setMaxHull', maxHull: next.raft.maxHull + 10 });
+  } else if (id === 'lanternOil') {
+    next = reduce(next, { type: 'setMorale', morale: next.raft.morale + 15 });
+  } else if (id === 'rations') {
+    next = reduce(next, { type: 'setStamina', stamina: next.raft.stamina + 30 });
   }
   return next;
 }
