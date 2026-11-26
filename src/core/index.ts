@@ -32,6 +32,19 @@ export interface RaftState {
 
 export type DifficultyTier = 'calm' | 'storm' | 'tempest';
 
+export interface Stats {
+  wavesSurvived: number;
+  bossesDefeated: number;
+  skillsUsed: number;
+  upgradesBought: number;
+  craftsMade: number;
+  totalDamageTaken: number; // hull damage taken (lifetime)
+}
+
+export function createStats(): Stats {
+  return { wavesSurvived: 0, bossesDefeated: 0, skillsUsed: 0, upgradesBought: 0, craftsMade: 0, totalDamageTaken: 0 };
+}
+
 export interface GameState {
   resources: Resources;
   raft: RaftState;
@@ -45,6 +58,7 @@ export interface GameState {
   difficulty: DifficultyTier;
   streak: number;
   bestStreak: number;
+  stats: Stats;
 }
 
 export const MAX_MORALE = 100;
@@ -64,6 +78,7 @@ export function createInitialState(): GameState {
     difficulty: 'calm',
     streak: 0,
     bestStreak: 0,
+    stats: createStats(),
   };
 }
 
@@ -113,7 +128,9 @@ export function reduce(state: GameState, action: GameAction): GameState {
       const morale = clamp(state.raft.morale - Math.max(0, action.morale), 0, MAX_MORALE);
       const phase: GamePhase = hull <= 0 ? 'defeat' : state.phase;
       const streak = phase === 'defeat' ? 0 : state.streak;
-      return { ...state, raft: { ...state.raft, hull, morale }, phase, streak };
+      const taken = Math.max(0, state.raft.hull - hull);
+      const stats = { ...state.stats, totalDamageTaken: state.stats.totalDamageTaken + taken };
+      return { ...state, raft: { ...state.raft, hull, morale }, phase, streak, stats };
     }
     case 'heal': {
       const hull = clamp(state.raft.hull + Math.max(0, action.hull), 0, state.raft.maxHull);
@@ -136,7 +153,12 @@ export function reduce(state: GameState, action: GameAction): GameState {
       const bestWave = Math.max(state.bestWave, state.wave);
       const streak = state.streak + 1;
       const bestStreak = Math.max(state.bestStreak, streak);
-      return { ...state, phase: 'calm', bestWave, streak, bestStreak };
+      const stats = {
+        ...state.stats,
+        wavesSurvived: state.stats.wavesSurvived + 1,
+        bossesDefeated: state.stats.bossesDefeated + (isBossWave(state.wave) ? 1 : 0),
+      };
+      return { ...state, phase: 'calm', bestWave, streak, bestStreak, stats };
     }
     case 'setDifficulty': {
       if (state.phase !== 'calm') return state;
@@ -377,6 +399,7 @@ export function applySkill(state: GameState, id: SkillId): GameState {
     ...state,
     raft: { ...state.raft, stamina: state.raft.stamina - def.staminaCost },
     cooldowns: { ...state.cooldowns, [id]: def.cooldown },
+    stats: { ...state.stats, skillsUsed: state.stats.skillsUsed + 1 },
   };
 
   if (id === 'repair') {
@@ -451,7 +474,7 @@ export function applyUpgrade(state: GameState, id: UpgradeId): GameState {
   const cost = upgradeCost(state, id);
   let next = reduce(state, { type: 'spendResources', resources: cost });
   const level = upgradeLevel(next, id) + 1;
-  next = { ...next, upgrades: { ...next.upgrades, [id]: level } };
+  next = { ...next, upgrades: { ...next.upgrades, [id]: level }, stats: { ...next.stats, upgradesBought: next.stats.upgradesBought + 1 } };
   if (id === 'hull') {
     next = reduce(next, { type: 'setMaxHull', maxHull: next.raft.maxHull + 25 });
   }
@@ -507,6 +530,7 @@ export function craft(state: GameState, id: CraftId): GameState {
   if (!canCraft(state, id)) return state;
   const def = CRAFT_RECIPES[id];
   let next = reduce(state, { type: 'spendResources', resources: def.cost });
+  next = { ...next, stats: { ...next.stats, craftsMade: next.stats.craftsMade + 1 } };
   if (id === 'planks') {
     next = reduce(next, { type: 'heal', hull: 20 });
   } else if (id === 'rope') {

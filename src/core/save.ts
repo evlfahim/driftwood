@@ -3,6 +3,8 @@
 
 import {
   GameState,
+  Stats,
+  createStats,
   Resources,
   RaftState,
   GamePhase,
@@ -67,6 +69,22 @@ function validateUpgrades(u: unknown): u is Record<UpgradeId, number> {
   );
 }
 
+function validateStats(v: unknown): { ok: true; stats: Stats } | { ok: false } {
+  if (v === undefined) return { ok: true, stats: createStats() };
+  if (typeof v !== 'object' || v === null) return { ok: false };
+  const o = v as Record<string, unknown>;
+  const keys: (keyof Stats)[] = ['wavesSurvived','bossesDefeated','skillsUsed','upgradesBought','craftsMade','totalDamageTaken'];
+  if (!keys.every((k) => isNonNegative(o[k]))) return { ok: false };
+  return { ok: true, stats: {
+    wavesSurvived: Math.floor(o.wavesSurvived as number),
+    bossesDefeated: Math.floor(o.bossesDefeated as number),
+    skillsUsed: Math.floor(o.skillsUsed as number),
+    upgradesBought: Math.floor(o.upgradesBought as number),
+    craftsMade: Math.floor(o.craftsMade as number),
+    totalDamageTaken: o.totalDamageTaken as number,
+  } };
+}
+
 /** Validate an unknown value as a GameState. Returns a fresh, sanitized copy. */
 export function validateState(data: unknown): ValidationResult {
   if (typeof data !== 'object' || data === null) return { ok: false, error: 'not an object' };
@@ -87,6 +105,8 @@ export function validateState(data: unknown): ValidationResult {
   const difficulty = o.difficulty === undefined ? 'calm' : o.difficulty;
   if (typeof difficulty !== 'string' || !(difficulty in DIFFICULTIES))
     return { ok: false, error: 'invalid difficulty' };
+  const stats = validateStats(o.stats);
+  if (!stats.ok) return { ok: false, error: 'invalid stats' };
   const streak = o.streak === undefined ? 0 : o.streak;
   const bestStreak = o.bestStreak === undefined ? 0 : o.bestStreak;
   if (!isFiniteNumber(streak) || streak < 0) return { ok: false, error: 'invalid streak' };
@@ -112,6 +132,7 @@ export function validateState(data: unknown): ValidationResult {
     difficulty: difficulty as DifficultyTier,
     streak: Math.floor(streak),
     bestStreak: Math.floor(bestStreak),
+    stats: stats.stats,
   };
   return { ok: true, state };
 }

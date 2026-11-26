@@ -113,3 +113,7 @@ main { max-width: 980px; margin: 0 auto; padding: 1.25rem; }
 .diff-btn.active { background: #1d4a5e; border-color: #4fd1c5; color: #fff; }
 .diff-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .diff-desc { font-size: 0.8rem; color: #8fb0c0; margin: 8px 0 0; }
+
+.summary { border-color: #7a3b3b; }
+.summary h2 { color: #ff9a9a; }
+.stats .stat { display:flex; justify-content:space-between; padding: 0.15rem 0; font-size: 0.85rem; }

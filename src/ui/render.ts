@@ -2,6 +2,7 @@
 
 import {
   GameState,
+  computeRates,
   DIFFICULTIES,
   DIFFICULTY_TIERS,
   UPGRADES,
@@ -19,7 +20,6 @@ import {
   canCraft,
   isBossWave,
   totalEnemies,
-  computeRates,
   upgradeMultipliers,
   isDefeated,
 } from '../core';
@@ -137,6 +137,39 @@ export function renderCraft(state: GameState): string {
   return `<section class="panel craft"><h2>Craft</h2>${rows}</section>`;
 }
 
+export function renderStats(state: GameState): string {
+  const rates = computeRates(upgradeMultipliers(state));
+  const st = state.stats;
+  return `
+    <section class="panel stats">
+      <h2>Stats</h2>
+      <div class="stat"><span>Salvage / sec</span><span>${rates.salvage.toFixed(1)}</span></div>
+      <div class="stat"><span>Waves survived</span><span>${st.wavesSurvived}</span></div>
+      <div class="stat"><span>Bosses defeated</span><span>${st.bossesDefeated}</span></div>
+      <div class="stat"><span>Best streak</span><span>${state.bestStreak}</span></div>
+      <div class="stat"><span>Lifetime salvage</span><span>${Math.floor(state.totalSalvage)}</span></div>
+      <div class="stat"><span>Skills used</span><span>${st.skillsUsed}</span></div>
+      <div class="stat"><span>Upgrades bought</span><span>${st.upgradesBought}</span></div>
+      <div class="stat"><span>Crafts made</span><span>${st.craftsMade}</span></div>
+      <div class="stat"><span>Damage taken</span><span>${Math.floor(st.totalDamageTaken)}</span></div>
+    </section>`;
+}
+
+export function renderSummary(state: GameState): string {
+  if (state.phase !== 'defeat') return '';
+  const st = state.stats;
+  return `
+    <section class="panel summary">
+      <h2>End of run</h2>
+      <div class="stat"><span>Waves survived</span><span>${st.wavesSurvived}</span></div>
+      <div class="stat"><span>Best wave</span><span>${state.bestWave}</span></div>
+      <div class="stat"><span>Best streak</span><span>${state.bestStreak}</span></div>
+      <div class="stat"><span>Bosses defeated</span><span>${st.bossesDefeated}</span></div>
+      <div class="stat"><span>Lifetime salvage</span><span>${Math.floor(state.totalSalvage)}</span></div>
+      <div class="stat"><span>Damage taken</span><span>${Math.floor(st.totalDamageTaken)}</span></div>
+    </section>`;
+}
+
 export function render(state: GameState): string {
   return `
     ${renderWaveBanner(state)}
@@ -149,6 +182,10 @@ export function render(state: GameState): string {
     <div class="grid">
       ${renderUpgrades(state)}
       ${renderCraft(state)}
+    </div>
+    <div class="grid">
+      ${renderStats(state)}
+      ${renderSummary(state)}
     </div>`;
 }
 

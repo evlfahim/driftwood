@@ -4,6 +4,7 @@ import {
   serializeSave,
   deserializeSave,
   validateState,
+  validateSave,
   exportBackupCode,
   importBackupCode,
   createStorageAdapter,
@@ -154,5 +155,34 @@ describe('storage adapter', () => {
     storage.setItem(SAVE_KEY, '{"version":1,"savedAt":1,"state":{"resources":{"salvage":"bad"}}}');
     const adapter = createStorageAdapter(storage);
     expect(adapter.load().ok).toBe(false);
+  });
+});
+
+describe('stats in saves', () => {
+  it('round-trips stats', () => {
+    let s = createInitialState();
+    s = { ...s, stats: { wavesSurvived: 3, bossesDefeated: 1, skillsUsed: 2, upgradesBought: 1, craftsMade: 1, totalDamageTaken: 42 } };
+    const env = JSON.parse(serializeSave(s));
+    const res = validateSave(env);
+    expect(res.ok).toBe(true);
+    if (res.ok) expect(res.state.stats.wavesSurvived).toBe(3);
+  });
+
+  it('rejects invalid stats', () => {
+    const s = createInitialState();
+    const env = JSON.parse(serializeSave(s));
+    const bad = JSON.parse(JSON.stringify(env));
+    bad.state.stats = { wavesSurvived: -1 };
+    expect(validateSave(bad).ok).toBe(false);
+  });
+
+  it('defaults missing stats for older saves', () => {
+    const s = createInitialState();
+    const env = JSON.parse(serializeSave(s));
+    const old = JSON.parse(JSON.stringify(env));
+    delete old.state.stats;
+    const res = validateSave(old);
+    expect(res.ok).toBe(true);
+    if (res.ok) expect(res.state.stats.wavesSurvived).toBe(0);
   });
 });
