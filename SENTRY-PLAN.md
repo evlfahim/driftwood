@@ -33,7 +33,7 @@ Core engine (raft state, wave simulation, upgrades, save schema) lives in src/co
 - [x] 3. Implement idle salvage loop: per-second resource generation, upgrade multipliers, and offline progress with a cap; test with fake timers
 - [x] 4. Implement wave system: escalating enemy composition, boss every 10th wave, hull/morale damage, and win/loss resolution; test wave outcomes
 - [x] 5. Implement auto-defense and active skills (repair, rally, flare) with cooldowns; test skill effects and cooldown gating
-- [ ] 6. Implement upgrade tree and crafting recipes; test unlock conditions and resource costs
+- [x] 6. Implement upgrade tree and crafting recipes; test unlock conditions and resource costs
 - [ ] 7. Implement save/load: localStorage adapter, backup-code export/import, schema validation rejecting corrupt saves; test round-trip and rejection
 - [ ] 8. Build the browser UI shell: raft status panel, wave banner, resource bar, upgrade/craft panels, and offline-progress toast
 - [ ] 9. Wire the UI to the core via a thin controller with a fixed-timestep loop; verify the game runs in dev mode
