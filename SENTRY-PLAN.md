@@ -40,4 +40,4 @@ Core engine (raft state, wave simulation, upgrades, save schema) lives in src/co
 - [x] 10. Add difficulty tiers (Calm/Storm/Tempest), difficulty-scaled waves, and best-streak tracking; test scaling
 - [x] 11. Add stats dashboard and end-of-run summary; test stat accumulation
 - [x] 12. Add GitHub Actions CI (typecheck, test, build) and a Docker/static-serve path; verify the build
-- [ ] 13. Write README with how to run locally, how to test, and how to turn the core into a plugin
+- [x] 13. Write README with how to run locally, how to test, and how to turn the core into a plugin
