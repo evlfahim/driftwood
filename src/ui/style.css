@@ -95,3 +95,15 @@ main { max-width: 980px; margin: 0 auto; padding: 1.25rem; }
   box-shadow: 0 8px 30px rgba(0,0,0,0.5); z-index: 10; max-width: 90vw;
 }
 .toast button { background: var(--accent); border: none; color: #1a1206; font-weight: 700; border-radius: 8px; padding: 0.4rem 0.8rem; cursor: pointer; }
+
+.wave-btn {
+  margin-top: 0.6rem;
+  background: var(--accent, #e0a458);
+  border: none;
+  color: #1a1206;
+  font-weight: 700;
+  border-radius: 8px;
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+}
+.wave-banner.defeat .wave-btn { background: #8a2d2d; color: #f5e6e6; }

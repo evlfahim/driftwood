@@ -57,7 +57,7 @@ export function renderRaftPanel(state: GameState): string {
 
 export function renderWaveBanner(state: GameState): string {
   if (state.phase === 'defeat') {
-    return `<section class="wave-banner defeat"><h1>The raft is lost</h1><p>Wave ${state.wave} — the sea claims another.</p></section>`;
+    return `<section class="wave-banner defeat"><h1>The raft is lost</h1><p>Wave ${state.wave} — the sea claims another.</p><button class="wave-btn" data-action="restart">Sail again</button></section>`;
   }
   if (state.phase === 'wave') {
     const boss = isBossWave(state.wave);
@@ -69,6 +69,7 @@ export function renderWaveBanner(state: GameState): string {
   return `<section class="wave-banner calm">
     <h1>Calm waters</h1>
     <p>Wave ${state.wave + 1} approaches. Harvest, upgrade, prepare.</p>
+    <button class="wave-btn" data-action="start-wave">Start Wave ${state.wave + 1}</button>
   </section>`;
 }
 
