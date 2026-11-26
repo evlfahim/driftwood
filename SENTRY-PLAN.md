@@ -38,6 +38,6 @@ Core engine (raft state, wave simulation, upgrades, save schema) lives in src/co
 - [x] 8. Build the browser UI shell: raft status panel, wave banner, resource bar, upgrade/craft panels, and offline-progress toast
 - [x] 9. Wire the UI to the core via a thin controller with a fixed-timestep loop; verify the game runs in dev mode
 - [x] 10. Add difficulty tiers (Calm/Storm/Tempest), difficulty-scaled waves, and best-streak tracking; test scaling
-- [ ] 11. Add stats dashboard and end-of-run summary; test stat accumulation
+- [x] 11. Add stats dashboard and end-of-run summary; test stat accumulation
 - [ ] 12. Add GitHub Actions CI (typecheck, test, build) and a Docker/static-serve path; verify the build
 - [ ] 13. Write README with how to run locally, how to test, and how to turn the core into a plugin
