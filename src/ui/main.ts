@@ -41,12 +41,14 @@ try {
   const raw = window.localStorage.getItem('driftwood.save.v1');
   if (raw) savedAt = (JSON.parse(raw) as { savedAt?: number }).savedAt ?? 0;
 } catch { savedAt = 0; }
-if (loaded.ok && savedAt > 0) {
+if (loaded.ok && savedAt > 0 && state.phase !== 'defeat') {
   const elapsed = (Date.now() - savedAt) / 1000;
   if (elapsed > 30) {
     const res = offlineProgress(state, elapsed, upgradeMultipliers(state));
     state = res.state;
-    toastHtml = offlineToast(res.secondsApplied, res.resourcesGained);
+    if (res.secondsApplied > 0 && state.phase !== 'defeat') {
+      toastHtml = offlineToast(res.secondsApplied, res.resourcesGained);
+    }
   }
 }
 
