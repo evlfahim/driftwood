@@ -28,7 +28,7 @@ TypeScript + Vite + plain HTML/CSS (no paid services); core logic in a framework
 Core engine (raft state, wave simulation, upgrades, save schema) lives in src/core with zero DOM imports; the browser UI is a thin shell over it. To wrap as a plugin: expose the core as an ES module/npm package, let the host app provide the clock and persistence (or use the built-in localStorage adapter), and render via the host's UI or a headless headless-mode runner.
 
 ## Steps
-- [ ] 1. Set up Vite + TypeScript project with Bun, Vitest, and a src/core vs src/ui split; add a smoke test and run bun test
+- [x] 1. Set up Vite + TypeScript project with Bun, Vitest, and a src/core vs src/ui split; add a smoke test and run bun test
 - [ ] 2. Implement core game state model (raft, resources, hull, morale, wave counter) with pure reducer functions and unit tests
 - [ ] 3. Implement idle salvage loop: per-second resource generation, upgrade multipliers, and offline progress with a cap; test with fake timers
 - [ ] 4. Implement wave system: escalating enemy composition, boss every 10th wave, hull/morale damage, and win/loss resolution; test wave outcomes
