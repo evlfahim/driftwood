@@ -76,7 +76,7 @@ export function renderWaveBanner(state: GameState): string {
     const boss = isBossWave(state.wave);
     return `<section class="wave-banner active ${boss ? 'boss' : ''}">
       <h1>Wave ${state.wave}${boss ? ' — BOSS' : ''}</h1>
-      <p>${totalEnemies(state.wave)} raiders closing in…</p>
+      <p>${totalEnemies(state.wave, state.difficulty)} raiders closing in…</p>
     </section>`;
   }
   return `<section class="wave-banner calm">
