@@ -41,8 +41,9 @@ describe('resolveWave', () => {
     s = reduce(s, { type: 'startWave' });
     const dmg = waveDamage(1);
     const out = resolveWave(s);
+    const expected = Math.round(dmg.hull * (1 - 0.1));
     expect(out.phase).toBe('calm');
-    expect(out.raft.hull).toBe(100 - dmg.hull);
+    expect(out.raft.hull).toBe(100 - expected);
     expect(out.raft.morale).toBe(80 - dmg.morale);
     expect(out.bestWave).toBe(1);
   });

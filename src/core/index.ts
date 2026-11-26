@@ -37,6 +37,8 @@ export interface GameState {
   phase: GamePhase;
   bestWave: number;
   totalSalvage: number;
+  cooldowns: Record<SkillId, number>;
+  flareSeconds: number;
 }
 
 export const MAX_MORALE = 100;
@@ -50,6 +52,8 @@ export function createInitialState(): GameState {
     phase: 'calm',
     bestWave: 0,
     totalSalvage: 0,
+    cooldowns: { repair: 0, rally: 0, flare: 0 },
+    flareSeconds: 0,
   };
 }
 
@@ -258,7 +262,84 @@ export function waveDamage(wave: number): { hull: number; morale: number } {
 export function resolveWave(state: GameState): GameState {
   if (state.phase !== 'wave') return state;
   const dmg = waveDamage(state.wave);
-  const damaged = reduce(state, { type: 'damage', hull: dmg.hull, morale: dmg.morale });
+  const reduction = totalHullReduction(state);
+  const hull = Math.round(dmg.hull * (1 - reduction));
+  const damaged = reduce(state, { type: 'damage', hull, morale: dmg.morale });
   if (damaged.phase === 'defeat') return damaged;
   return reduce(damaged, { type: 'completeWave' });
+}
+
+// -------------------------------------------------------------------------------
+// Auto-defense and active skills
+// -------------------------------------------------------------------------------
+
+export type SkillId = 'repair' | 'rally' | 'flare';
+
+export interface SkillDef {
+  id: SkillId;
+  name: string;
+  cooldown: number; // seconds
+  staminaCost: number;
+  description: string;
+}
+
+export const SKILLS: Record<SkillId, SkillDef> = {
+  repair: { id: 'repair', name: 'Repair', cooldown: 15, staminaCost: 20, description: 'Restore 30 hull' },
+  rally: { id: 'rally', name: 'Rally', cooldown: 20, staminaCost: 15, description: 'Restore 25 morale' },
+  flare: { id: 'flare', name: 'Flare', cooldown: 30, staminaCost: 10, description: '40% damage reduction for 10s' },
+};
+
+export const REPAIR_AMOUNT = 30;
+export const RALLY_AMOUNT = 25;
+export const FLARE_REDUCTION = 0.4;
+export const FLARE_DURATION = 10;
+
+/** Auto-defense hull-damage reduction, scales with wave, capped at 50%. */
+export function autoDefenseReduction(state: GameState): number {
+  return Math.min(0.5, 0.1 + 0.02 * state.wave);
+}
+
+/** Total hull-damage reduction including an active flare. */
+export function totalHullReduction(state: GameState): number {
+  const flare = state.flareSeconds > 0 ? FLARE_REDUCTION : 0;
+  return Math.min(0.8, autoDefenseReduction(state) + flare);
+}
+
+/** Decrement cooldowns and flare timer by `seconds`. */
+export function tickCooldowns(state: GameState, seconds: number): GameState {
+  if (seconds <= 0) return state;
+  const cooldowns = { ...state.cooldowns };
+  let changed = false;
+  for (const id of Object.keys(cooldowns) as SkillId[]) {
+    const next = Math.max(0, cooldowns[id] - seconds);
+    if (next !== cooldowns[id]) { cooldowns[id] = next; changed = true; }
+  }
+  const flareSeconds = Math.max(0, state.flareSeconds - seconds);
+  if (flareSeconds !== state.flareSeconds) changed = true;
+  if (!changed) return state;
+  return { ...state, cooldowns, flareSeconds };
+}
+
+/** Apply an active skill. No-op if on cooldown, insufficient stamina, or defeated. */
+export function applySkill(state: GameState, id: SkillId): GameState {
+  if (state.phase === 'defeat') return state;
+  const def = SKILLS[id];
+  if (!def) return state;
+  if (state.cooldowns[id] > 0) return state;
+  if (state.raft.stamina < def.staminaCost) return state;
+
+  let next: GameState = {
+    ...state,
+    raft: { ...state.raft, stamina: state.raft.stamina - def.staminaCost },
+    cooldowns: { ...state.cooldowns, [id]: def.cooldown },
+  };
+
+  if (id === 'repair') {
+    next = reduce(next, { type: 'heal', hull: REPAIR_AMOUNT });
+  } else if (id === 'rally') {
+    next = reduce(next, { type: 'setMorale', morale: next.raft.morale + RALLY_AMOUNT });
+  } else if (id === 'flare') {
+    next = { ...next, flareSeconds: FLARE_DURATION };
+  }
+  return next;
 }
