@@ -1,2 +1,97 @@
-body { margin: 0; font-family: system-ui, sans-serif; background: #0b1d26; color: #e8f1f2; }
-main { max-width: 720px; margin: 4rem auto; padding: 0 1rem; }
+:root {
+  --bg: #0b1d26;
+  --panel: #122a36;
+  --panel-border: #1f4254;
+  --text: #e8f1f2;
+  --muted: #8fb0ba;
+  --accent: #f2b134;
+  --hull: #e05d5d;
+  --morale: #f2b134;
+  --stamina: #4fc08d;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: radial-gradient(ellipse at top, #14303d 0%, var(--bg) 70%);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+main { max-width: 980px; margin: 0 auto; padding: 1.25rem; }
+
+.wave-banner {
+  text-align: center;
+  padding: 1.25rem 1rem;
+  border-radius: 12px;
+  border: 1px solid var(--panel-border);
+  margin-bottom: 1rem;
+}
+.wave-banner.calm { background: linear-gradient(180deg, #16303a, #122a36); }
+.wave-banner.active { background: linear-gradient(180deg, #3a1a1a, #2a1212); border-color: #6b2d2d; }
+.wave-banner.active.boss { background: linear-gradient(180deg, #3d1428, #260d1c); border-color: #8a2d5a; }
+.wave-banner.defeat { background: linear-gradient(180deg, #1a1a1a, #0d0d0d); border-color: #333; }
+.wave-banner h1 { margin: 0 0 0.25rem; font-size: 1.6rem; letter-spacing: 0.04em; }
+.wave-banner p { margin: 0; color: var(--muted); }
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  padding: 0.9rem 1rem;
+  margin-bottom: 1rem;
+}
+.panel h2 { margin: 0 0 0.6rem; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); }
+
+.resource-bar { display: flex; gap: 1rem; justify-content: space-between; }
+.res { display: flex; align-items: baseline; gap: 0.4rem; }
+.res-icon { font-size: 1.1rem; }
+.res-val { font-size: 1.25rem; font-weight: 700; }
+.res-rate { color: var(--muted); font-size: 0.75rem; }
+
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+@media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+
+.stat { display: flex; justify-content: space-between; font-size: 0.9rem; margin-top: 0.35rem; }
+.stat.small { font-size: 0.75rem; color: var(--muted); }
+
+.bar { height: 10px; background: #0a1820; border-radius: 6px; overflow: hidden; margin-top: 0.25rem; }
+.bar-fill { height: 100%; transition: width 0.3s ease; }
+.bar.hull .bar-fill { background: var(--hull); }
+.bar.morale .bar-fill { background: var(--morale); }
+.bar.stamina .bar-fill { background: var(--stamina); }
+
+.skill-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.skill {
+  flex: 1; min-width: 120px;
+  background: #1a3542; border: 1px solid var(--panel-border); color: var(--text);
+  border-radius: 10px; padding: 0.6rem; cursor: pointer; text-align: left;
+  display: flex; flex-direction: column; gap: 0.2rem;
+}
+.skill:hover:not(:disabled) { border-color: var(--accent); }
+.skill:disabled { opacity: 0.45; cursor: not-allowed; }
+.skill-name { font-weight: 700; }
+.skill-desc { font-size: 0.72rem; color: var(--muted); }
+.skill-meta { font-size: 0.7rem; color: var(--accent); }
+.flare-active { color: var(--accent); font-size: 0.8rem; margin: 0.5rem 0 0; }
+
+.upgrade-row, .craft-row { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.5rem 0; border-bottom: 1px solid #1a3542; }
+.upgrade-row:last-child, .craft-row:last-child { border-bottom: none; }
+.upgrade-info p, .craft-info p { margin: 0.15rem 0 0; font-size: 0.72rem; color: var(--muted); }
+.lvl { color: var(--accent); font-size: 0.75rem; }
+.upgrade-btn, .craft-btn {
+  background: #1a3542; border: 1px solid var(--panel-border); color: var(--text);
+  border-radius: 8px; padding: 0.45rem 0.6rem; cursor: pointer; font-size: 0.75rem; white-space: nowrap;
+}
+.upgrade-btn:hover:not(:disabled), .craft-btn:hover:not(:disabled) { border-color: var(--accent); }
+.upgrade-btn:disabled, .craft-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.toast {
+  position: fixed; top: 1rem; left: 50%; transform: translateX(-50%);
+  background: #1a3542; border: 1px solid var(--accent); border-radius: 12px;
+  padding: 0.9rem 1.25rem; display: flex; gap: 1rem; align-items: center;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.5); z-index: 10; max-width: 90vw;
+}
+.toast button { background: var(--accent); border: none; color: #1a1206; font-weight: 700; border-radius: 8px; padding: 0.4rem 0.8rem; cursor: pointer; }
