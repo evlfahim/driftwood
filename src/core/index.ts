@@ -205,3 +205,60 @@ export function offlineProgress(
   const newState = idleTick(state, secondsApplied, multipliers);
   return { state: newState, secondsApplied, resourcesGained };
 }
+
+// -------------------------------------------------------------------------------
+// Wave system
+// -------------------------------------------------------------------------------
+
+export type EnemyType = 'raider' | 'kraken' | 'boss';
+
+export interface EnemySpec {
+  type: EnemyType;
+  count: number;
+}
+
+export const BOSS_EVERY = 10;
+
+export function isBossWave(wave: number): boolean {
+  return wave > 0 && wave % BOSS_EVERY === 0;
+}
+
+/** Escalating enemy composition for a given wave number. */
+export function waveComposition(wave: number): EnemySpec[] {
+  if (wave <= 0) return [];
+  const specs: EnemySpec[] = [];
+  if (isBossWave(wave)) {
+    specs.push({ type: 'boss', count: 1 });
+    specs.push({ type: 'raider', count: 2 + Math.floor(wave / 2) });
+  } else {
+    specs.push({ type: 'raider', count: 3 + wave * 2 });
+    if (wave >= 3) specs.push({ type: 'kraken', count: Math.floor(wave / 3) });
+  }
+  return specs;
+}
+
+export function totalEnemies(wave: number): number {
+  return waveComposition(wave).reduce((sum, s) => sum + s.count, 0);
+}
+
+/** Raw damage a wave deals to hull and morale (before auto-defense/skills). */
+export function waveDamage(wave: number): { hull: number; morale: number } {
+  if (wave <= 0) return { hull: 0, morale: 0 };
+  const boss = isBossWave(wave);
+  const hull = (8 + wave * 4) * (boss ? 2.5 : 1);
+  const morale = (5 + wave * 2) * (boss ? 1.5 : 1);
+  return { hull: Math.round(hull), morale: Math.round(morale) };
+}
+
+/**
+ * Resolve a wave: apply its damage to the raft. Returns a new state.
+ * If hull reaches 0 the phase becomes 'defeat'; otherwise the wave is
+ * completed (phase 'calm', bestWave updated). No-op if not in 'wave' phase.
+ */
+export function resolveWave(state: GameState): GameState {
+  if (state.phase !== 'wave') return state;
+  const dmg = waveDamage(state.wave);
+  const damaged = reduce(state, { type: 'damage', hull: dmg.hull, morale: dmg.morale });
+  if (damaged.phase === 'defeat') return damaged;
+  return reduce(damaged, { type: 'completeWave' });
+}
