@@ -174,21 +174,46 @@ function fnv1a(str: string): string {
   return h.toString(16).padStart(8, '0');
 }
 
+const B64_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+const B64_REV: Record<string, number> = (() => {
+  const rev: Record<string, number> = {};
+  for (let i = 0; i < B64_CHARS.length; i++) rev[B64_CHARS[i]] = i;
+  return rev;
+})();
+
 function b64encode(str: string): string {
   // Pure base64 (no btoa dependency) — UTF-8 safe.
   const bytes = new TextEncoder().encode(str);
-  let bin = '';
-  for (const b of bytes) bin += String.fromCharCode(b);
-  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  let out = '';
+  for (let i = 0; i < bytes.length; i += 3) {
+    const b0 = bytes[i];
+    const b1 = i + 1 < bytes.length ? bytes[i + 1] : undefined;
+    const b2 = i + 2 < bytes.length ? bytes[i + 2] : undefined;
+    out += B64_CHARS[b0 >> 2];
+    out += B64_CHARS[((b0 & 0x03) << 4) | ((b1 ?? 0) >> 4)];
+    out += b1 === undefined ? '=' : B64_CHARS[((b1 & 0x0f) << 2) | ((b2 ?? 0) >> 6)];
+    out += b2 === undefined ? '=' : B64_CHARS[b2 & 0x3f];
+  }
+  return out.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
 function b64decode(b64: string): string {
   const b64url = b64.replace(/-/g, '+').replace(/_/g, '/');
   const padded = b64url + '='.repeat((4 - (b64url.length % 4)) % 4);
-  const bin = atob(padded);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return new TextDecoder().decode(bytes);
+  const bytes: number[] = [];
+  for (let i = 0; i < padded.length; i += 4) {
+    const c0 = B64_REV[padded[i]];
+    const c1 = B64_REV[padded[i + 1]];
+    const c2 = padded[i + 2] === '=' ? undefined : B64_REV[padded[i + 2]];
+    const c3 = padded[i + 3] === '=' ? undefined : B64_REV[padded[i + 3]];
+    if (c0 === undefined || c1 === undefined) throw new Error('invalid base64');
+    if (padded[i + 2] !== '=' && c2 === undefined) throw new Error('invalid base64');
+    if (padded[i + 3] !== '=' && c3 === undefined) throw new Error('invalid base64');
+    bytes.push((c0 << 2) | (c1 >> 4));
+    if (c2 !== undefined) bytes.push(((c1 & 0x0f) << 4) | (c2 >> 2));
+    if (c3 !== undefined) bytes.push(((c2! & 0x03) << 6) | c3);
+  }
+  return new TextDecoder().decode(new Uint8Array(bytes));
 }
 
 export function exportBackupCode(state: GameState, savedAt: number = Date.now()): string {

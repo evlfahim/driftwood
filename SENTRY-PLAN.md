@@ -44,4 +44,4 @@ Core engine (raft state, wave simulation, upgrades, save schema) lives in src/co
 - [x] 14. Pass difficulty into totalEnemies in renderWaveBanner (and any other UI callers) so banner counts match the active tier
 - [x] 15. Suppress the offline-progress toast when loaded state is in 'defeat' phase (or when secondsApplied is 0)
 - [x] 16. Import SAVE_KEY from core/save.ts in main.ts instead of hardcoding 'driftwood.save.v1'
-- [ ] 17. Replace btoa/atob with a pure-base64 fallback in core/save.ts for headless/edge runtimes
+- [x] 17. Replace btoa/atob with a pure-base64 fallback in core/save.ts for headless/edge runtimes
