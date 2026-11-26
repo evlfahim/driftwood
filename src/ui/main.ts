@@ -18,7 +18,7 @@ import {
   CraftId,
   DifficultyTier,
 } from '../core';
-import { createStorageAdapter } from '../core/save';
+import { createStorageAdapter, SAVE_KEY } from '../core/save';
 import { render, offlineToast } from './render';
 
 const TICK_MS = 100;
@@ -38,7 +38,7 @@ let state: GameState = loaded.ok ? loaded.state : createInitialState();
 let toastHtml = '';
 let savedAt = 0;
 try {
-  const raw = window.localStorage.getItem('driftwood.save.v1');
+  const raw = window.localStorage.getItem(SAVE_KEY);
   if (raw) savedAt = (JSON.parse(raw) as { savedAt?: number }).savedAt ?? 0;
 } catch { savedAt = 0; }
 if (loaded.ok && savedAt > 0 && state.phase !== 'defeat') {
