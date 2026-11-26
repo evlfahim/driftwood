@@ -16,6 +16,7 @@ import {
   SkillId,
   UpgradeId,
   CraftId,
+  DifficultyTier,
 } from '../core';
 import { createStorageAdapter } from '../core/save';
 import { render, offlineToast } from './render';
@@ -87,7 +88,10 @@ app.addEventListener('click', (e) => {
   const upgradeBtn = target.closest('[data-upgrade]') as HTMLElement | null;
   const craftBtn = target.closest('[data-craft]') as HTMLElement | null;
   const actionBtn = target.closest('[data-action]') as HTMLElement | null;
-  if (skillBtn) {
+  const diffBtn = target.closest('[data-difficulty]') as HTMLElement | null;
+  if (diffBtn) {
+    state = reduce(state, { type: 'setDifficulty', difficulty: diffBtn.dataset.difficulty as DifficultyTier });
+  } else if (skillBtn) {
     state = applySkill(state, skillBtn.dataset.skill as SkillId);
   } else if (upgradeBtn) {
     state = applyUpgrade(state, upgradeBtn.dataset.upgrade as UpgradeId);

@@ -8,8 +8,10 @@ import {
   GamePhase,
   SkillId,
   UpgradeId,
+  DifficultyTier,
   SKILLS,
   UPGRADES,
+  DIFFICULTIES,
 } from './index';
 
 export const SAVE_VERSION = 1;
@@ -81,6 +83,14 @@ export function validateState(data: unknown): ValidationResult {
   if (!validateCooldowns(o.cooldowns)) return { ok: false, error: 'invalid cooldowns' };
   if (!isNonNegative(o.flareSeconds)) return { ok: false, error: 'invalid flareSeconds' };
   if (!validateUpgrades(o.upgrades)) return { ok: false, error: 'invalid upgrades' };
+  // Difficulty/streaks default for older saves (pre-difficulty schema).
+  const difficulty = o.difficulty === undefined ? 'calm' : o.difficulty;
+  if (typeof difficulty !== 'string' || !(difficulty in DIFFICULTIES))
+    return { ok: false, error: 'invalid difficulty' };
+  const streak = o.streak === undefined ? 0 : o.streak;
+  const bestStreak = o.bestStreak === undefined ? 0 : o.bestStreak;
+  if (!isFiniteNumber(streak) || streak < 0) return { ok: false, error: 'invalid streak' };
+  if (!isFiniteNumber(bestStreak) || bestStreak < 0) return { ok: false, error: 'invalid bestStreak' };
 
   // Sanitize: clamp hull to maxHull, morale/stamina to range, drop unknown keys.
   const raft: RaftState = {
@@ -99,6 +109,9 @@ export function validateState(data: unknown): ValidationResult {
     cooldowns: { ...o.cooldowns },
     flareSeconds: o.flareSeconds,
     upgrades: { ...o.upgrades },
+    difficulty: difficulty as DifficultyTier,
+    streak: Math.floor(streak),
+    bestStreak: Math.floor(bestStreak),
   };
   return { ok: true, state };
 }

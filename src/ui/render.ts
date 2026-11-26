@@ -2,6 +2,8 @@
 
 import {
   GameState,
+  DIFFICULTIES,
+  DIFFICULTY_TIERS,
   UPGRADES,
   CRAFT_RECIPES,
   SKILLS,
@@ -51,8 +53,19 @@ export function renderRaftPanel(state: GameState): string {
       <div class="stat"><span>Stamina</span><span>${Math.round(r.stamina)}%</span></div>
       ${bar(r.stamina, 100, 'stamina')}
       <div class="stat small"><span>Best wave</span><span>${state.bestWave}</span></div>
+      <div class="stat small"><span>Streak</span><span>${state.streak} (best ${state.bestStreak})</span></div>
       <div class="stat small"><span>Total salvage</span><span>${Math.floor(state.totalSalvage)}</span></div>
     </section>`;
+}
+
+export function renderDifficulty(state: GameState): string {
+  const buttons = DIFFICULTY_TIERS.map((id) => {
+    const def = DIFFICULTIES[id];
+    const active = state.difficulty === id;
+    const disabled = state.phase !== 'calm';
+    return `<button class="diff-btn ${active ? 'active' : ''}" data-difficulty="${id}" ${disabled ? 'disabled' : ''} title="${def.description}">${def.name}</button>`;
+  }).join('');
+  return `<section class="panel difficulty"><h2>Difficulty</h2><div class="diff-row">${buttons}</div><p class="diff-desc">${DIFFICULTIES[state.difficulty].description}</p></section>`;
 }
 
 export function renderWaveBanner(state: GameState): string {
@@ -132,6 +145,7 @@ export function render(state: GameState): string {
       ${renderRaftPanel(state)}
       ${renderSkills(state)}
     </div>
+    ${renderDifficulty(state)}
     <div class="grid">
       ${renderUpgrades(state)}
       ${renderCraft(state)}

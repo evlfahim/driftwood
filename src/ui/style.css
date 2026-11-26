@@ -107,3 +107,9 @@ main { max-width: 980px; margin: 0 auto; padding: 1.25rem; }
   cursor: pointer;
 }
 .wave-banner.defeat .wave-btn { background: #8a2d2d; color: #f5e6e6; }
+
+.difficulty .diff-row { display: flex; gap: 8px; }
+.diff-btn { flex: 1; padding: 8px; border-radius: 8px; border: 1px solid #2a4a5e; background: #12222e; color: #cfe3ee; cursor: pointer; font-weight: 600; }
+.diff-btn.active { background: #1d4a5e; border-color: #4fd1c5; color: #fff; }
+.diff-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.diff-desc { font-size: 0.8rem; color: #8fb0c0; margin: 8px 0 0; }

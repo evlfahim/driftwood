@@ -30,6 +30,8 @@ export interface RaftState {
   stamina: number; // 0..100
 }
 
+export type DifficultyTier = 'calm' | 'storm' | 'tempest';
+
 export interface GameState {
   resources: Resources;
   raft: RaftState;
@@ -40,6 +42,9 @@ export interface GameState {
   cooldowns: Record<SkillId, number>;
   flareSeconds: number;
   upgrades: Record<UpgradeId, number>;
+  difficulty: DifficultyTier;
+  streak: number;
+  bestStreak: number;
 }
 
 export const MAX_MORALE = 100;
@@ -56,6 +61,9 @@ export function createInitialState(): GameState {
     cooldowns: { repair: 0, rally: 0, flare: 0 },
     flareSeconds: 0,
     upgrades: { hull: 0, sails: 0, lanterns: 0, weapons: 0, salvageYield: 0 },
+    difficulty: 'calm',
+    streak: 0,
+    bestStreak: 0,
   };
 }
 
@@ -68,7 +76,8 @@ export type GameAction =
   | { type: 'setStamina'; stamina: number }
   | { type: 'startWave' }
   | { type: 'completeWave' }
-  | { type: 'setMaxHull'; maxHull: number };
+  | { type: 'setMaxHull'; maxHull: number }
+  | { type: 'setDifficulty'; difficulty: DifficultyTier };
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
@@ -103,7 +112,8 @@ export function reduce(state: GameState, action: GameAction): GameState {
       const hull = clamp(state.raft.hull - Math.max(0, action.hull), 0, state.raft.maxHull);
       const morale = clamp(state.raft.morale - Math.max(0, action.morale), 0, MAX_MORALE);
       const phase: GamePhase = hull <= 0 ? 'defeat' : state.phase;
-      return { ...state, raft: { ...state.raft, hull, morale }, phase };
+      const streak = phase === 'defeat' ? 0 : state.streak;
+      return { ...state, raft: { ...state.raft, hull, morale }, phase, streak };
     }
     case 'heal': {
       const hull = clamp(state.raft.hull + Math.max(0, action.hull), 0, state.raft.maxHull);
@@ -124,7 +134,14 @@ export function reduce(state: GameState, action: GameAction): GameState {
     case 'completeWave': {
       if (state.phase !== 'wave') return state;
       const bestWave = Math.max(state.bestWave, state.wave);
-      return { ...state, phase: 'calm', bestWave };
+      const streak = state.streak + 1;
+      const bestStreak = Math.max(state.bestStreak, streak);
+      return { ...state, phase: 'calm', bestWave, streak, bestStreak };
+    }
+    case 'setDifficulty': {
+      if (state.phase !== 'calm') return state;
+      if (!DIFFICULTIES[action.difficulty]) return state;
+      return { ...state, difficulty: action.difficulty };
     }
     case 'setMaxHull': {
       const maxHull = Math.max(1, Math.floor(action.maxHull));
@@ -225,34 +242,59 @@ export interface EnemySpec {
 
 export const BOSS_EVERY = 10;
 
+// Difficulty tiers -----------------------------------------------------------
+
+export interface DifficultyDef {
+  id: DifficultyTier;
+  name: string;
+  description: string;
+  damageMultiplier: number;
+  enemyMultiplier: number;
+}
+
+export const DIFFICULTIES: Record<DifficultyTier, DifficultyDef> = {
+  calm: { id: 'calm', name: 'Calm', description: 'Gentle seas. Baseline waves.', damageMultiplier: 1, enemyMultiplier: 1 },
+  storm: { id: 'storm', name: 'Storm', description: 'Rough seas. +40% damage, +25% enemies.', damageMultiplier: 1.4, enemyMultiplier: 1.25 },
+  tempest: { id: 'tempest', name: 'Tempest', description: 'Violent seas. +100% damage, +50% enemies.', damageMultiplier: 2.0, enemyMultiplier: 1.5 },
+};
+
+export const DIFFICULTY_TIERS: DifficultyTier[] = ['calm', 'storm', 'tempest'];
+
+export function difficultyDef(state: GameState): DifficultyDef {
+  return DIFFICULTIES[state.difficulty] ?? DIFFICULTIES.calm;
+}
+
 export function isBossWave(wave: number): boolean {
   return wave > 0 && wave % BOSS_EVERY === 0;
 }
 
-/** Escalating enemy composition for a given wave number. */
-export function waveComposition(wave: number): EnemySpec[] {
+/** Escalating enemy composition for a given wave number and difficulty. */
+export function waveComposition(wave: number, difficulty: DifficultyTier = 'calm'): EnemySpec[] {
   if (wave <= 0) return [];
+  const mult = (DIFFICULTIES[difficulty] ?? DIFFICULTIES.calm).enemyMultiplier;
+  const scale = (n: number) => Math.max(1, Math.round(n * mult));
   const specs: EnemySpec[] = [];
   if (isBossWave(wave)) {
     specs.push({ type: 'boss', count: 1 });
-    specs.push({ type: 'raider', count: 2 + Math.floor(wave / 2) });
+    specs.push({ type: 'raider', count: scale(2 + Math.floor(wave / 2)) });
   } else {
-    specs.push({ type: 'raider', count: 3 + wave * 2 });
-    if (wave >= 3) specs.push({ type: 'kraken', count: Math.floor(wave / 3) });
+    specs.push({ type: 'raider', count: scale(3 + wave * 2) });
+    if (wave >= 3) specs.push({ type: 'kraken', count: Math.max(1, Math.round(Math.floor(wave / 3) * mult)) });
   }
   return specs;
 }
 
-export function totalEnemies(wave: number): number {
-  return waveComposition(wave).reduce((sum, s) => sum + s.count, 0);
+export function totalEnemies(wave: number, difficulty: DifficultyTier = 'calm'): number {
+  return waveComposition(wave, difficulty).reduce((sum, s) => sum + s.count, 0);
 }
 
 /** Raw damage a wave deals to hull and morale (before auto-defense/skills). */
-export function waveDamage(wave: number): { hull: number; morale: number } {
+export function waveDamage(wave: number, difficulty: DifficultyTier = 'calm'): { hull: number; morale: number } {
   if (wave <= 0) return { hull: 0, morale: 0 };
+  const mult = (DIFFICULTIES[difficulty] ?? DIFFICULTIES.calm).damageMultiplier;
   const boss = isBossWave(wave);
-  const hull = (8 + wave * 4) * (boss ? 2.5 : 1);
-  const morale = (5 + wave * 2) * (boss ? 1.5 : 1);
+  const hull = (8 + wave * 4) * (boss ? 2.5 : 1) * mult;
+  const morale = (5 + wave * 2) * (boss ? 1.5 : 1) * mult;
   return { hull: Math.round(hull), morale: Math.round(morale) };
 }
 
@@ -263,7 +305,7 @@ export function waveDamage(wave: number): { hull: number; morale: number } {
  */
 export function resolveWave(state: GameState): GameState {
   if (state.phase !== 'wave') return state;
-  const dmg = waveDamage(state.wave);
+  const dmg = waveDamage(state.wave, state.difficulty);
   const reduction = totalHullReduction(state);
   const hull = Math.round(dmg.hull * (1 - reduction));
   const damaged = reduce(state, { type: 'damage', hull, morale: dmg.morale });
